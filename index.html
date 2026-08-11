@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Petualangan Fotosintesis 🍃</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Poppins', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    body {
+      background: linear-gradient(135deg, #a8e6cf, #dbede6);
+      margin: 0;
+      padding: 15px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .card {
+      background: white;
+      border-radius: 20px;
+      padding: 25px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+      text-align: center;
+      position: relative;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+    h1 {
+      color: #2e7d32;
+      font-size: 1.5rem;
+      margin-bottom: 10px;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 12px;
+      margin: 15px 0;
+      border: 2px solid #81c784;
+      border-radius: 10px;
+      font-size: 1rem;
+      outline: none;
+    }
+    button {
+      background-color: #4caf50;
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      font-size: 1rem;
+      font-weight: bold;
+      border-radius: 10px;
+      cursor: pointer;
+      width: 100%;
+      transition: background 0.2s, transform 0.1s;
+    }
+    button:active {
+      transform: scale(0.98);
+    }
+    .option-btn {
+      background-color: #f1f8e9;
+      color: #333;
+      border: 2px solid #c8e6c9;
+      margin-bottom: 10px;
+      text-align: left;
+      font-weight: normal;
+    }
+    .option-btn:hover {
+      background-color: #e8f5e9;
+    }
+    .option-btn.selected {
+      background-color: #c8e6c9;
+      border-color: #2e7d32;
+      font-weight: bold;
+    }
+    .progress {
+      font-size: 0.9rem;
+      color: #666;
+      margin-bottom: 15px;
+    }
+    .hidden {
+      display: none;
+    }
+    .score-badge {
+      font-size: 3rem;
+      color: #2e7d32;
+      font-weight: bold;
+      margin: 15px 0;
+    }
+    .wa-btn {
+      background-color: #25d366;
+      margin-top: 15px;
+    }
+    .music-btn {
+      position: fixed;
+      top: 15px;
+      right: 15px;
+      background: #2e7d32;
+      color: white;
+      border: none;
+      border-radius: 50px;
+      padding: 8px 15px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+      width: auto;
+      z-index: 1000;
+    }
+    .nav-container {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 15px;
+    }
+    .nav-btn {
+      background-color: #81c784;
+      flex: 1;
+    }
+    .nav-btn:disabled {
+      background-color: #e0e0e0;
+      cursor: not-allowed;
+    }
+    /* Animasi Geser Kiri / Kanan */
+    .slide-left {
+      animation: slideLeft 0.3s forwards;
+    }
+    .slide-right {
+      animation: slideRight 0.3s forwards;
+    }
+    @keyframes slideLeft {
+      0% { transform: translateX(100%); opacity: 0; }
+      100% { transform: translateX(0); opacity: 1; }
+    }
+    @keyframes slideRight {
+      0% { transform: translateX(-100%); opacity: 0; }
+      100% { transform: translateX(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Musik Latar -->
+  <audio id="bg-music" loop>
+    <source src="https://assets.mixkit.co/music/preview/mixkit-games-world-661.mp3" type="audio/mpeg">
+  </audio>
+
+  <!-- Tombol Musik -->
+  <button class="music-btn" id="music-toggle" onclick="toggleMusic()">🔊 Musik: Menyala</button>
+
+  <!-- Layar Awal -->
+  <div class="card" id="start-screen">
+    <h1>🍃 Petualangan Fotosintesis</h1>
+    <p>Bantu Tumbuhan Hijau Mengumpulkan Energi!</p>
+    <input type="text" id="student-name" placeholder="Masukkan Nama Lengkapmu..." required>
+    <button onclick="startGame()">Mulai Bermain! 🚀</button>
+  </div>
+
+  <!-- Layar Kuis -->
+  <div class="card hidden" id="quiz-screen">
+    <div class="progress" id="progress-text">Pertanyaan 1 dari 30</div>
+    <h3 id="question-text" style="color: #1b5e20; margin-bottom: 20px;">-</h3>
+    <div id="options-container"></div>
+    
+    <!-- Navigasi Kiri & Kanan -->
+    <div class="nav-container">
+      <button class="nav-btn" id="prev-btn" onclick="prevQuestion()">⬅️ Kiri (Sebelumnya)</button>
+      <button class="nav-btn" id="next-btn" onclick="nextQuestion()">Kanan (Lanjut) ➡️</button>
+    </div>
+  </div>
+
+  <!-- Layar Hasil -->
+  <div class="card hidden" id="result-screen">
+    <h1>🎉 Luar Biasa!</h1>
+    <p>Kamu telah menyelesaikan kuis fotosintesis.</p>
+    <div class="score-badge" id="final-score">0</div>
+    <p id="score-message">Nilai kamu siap dikirim ke Guru!</p>
+    <button class="wa-btn" onclick="sendToWA()">📲 Kirim Nilai ke WA Guru</button>
+  </div>
+
+  <script>
+    const NOMOR_WA_GURU = "6282273636587"; 
+    const bgMusic = document.getElementById("bg-music");
+    let isMusicPlaying = true;
+    bgMusic.volume = 0.3;
+
+    const questions = [
+      { q: "Apa arti utama dari kata 'Fotosintesis'?", options: ["Proses tumbuhan bernapas", "Proses tumbuhan membuat makanan sendiri", "Proses tumbuhan menyerap air", "Proses daun berguguran"], answer: 1 },
+      { q: "Bagian tumbuhan yang paling utama tempat terjadinya fotosintesis adalah...", options: ["Akar", "Batang", "Daun", "Bunga"], answer: 2 },
+      { q: "Zat hijau daun yang berfungsi menangkap cahaya matahari dinamakan...", options: ["Klorofil", "Oksigen", "Karbohidrat", "Stomata"], answer: 0 },
+      { q: "Sumber energi utama dalam proses fotosintesis adalah...", options: ["Lampu", "Sinar Matahari", "Air hujan", "Angin"], answer: 1 },
+      { q: "Gas yang diserap dari udara oleh tumbuhan untuk fotosintesis adalah...", options: ["Oksigen", "Karbon Dioksida", "Nitrogen", "Uap Air"], answer: 1 },
+      { q: "Bagian tumbuhan yang bertugas menyerap air dari dalam tanah adalah...", options: ["Daun", "Bunga", "Akar", "Buah"], answer: 2 },
+      { q: "Hasil fotosintesis yang sangat dibutuhkan manusia dan hewan untuk bernapas adalah...", options: ["Karbon Dioksida", "Karbohidrat", "Oksigen", "Air"], answer: 2 },
+      { q: "Makanan hasil fotosintesis yang disimpan oleh tumbuhan dinamakan...", options: ["Glukosa / Karbohidrat", "Klorofil", "Protein", "Lemak"], answer: 0 },
+      { q: "Lubang-lubang kecil di bawah permukaan daun tempat keluar masuknya gas disebut...", options: ["Akar halus", "Stomata", "Batang", "Tulang daun"], answer: 1 },
+      { q: "Fotosintesis umumnya terjadi pada waktu...", options: ["Malam hari", "Siang / Pagi hari (Ada Cahaya)", "Tengah malam", "Saat hujan deras saja"], answer: 1 },
+      { q: "Pembuluh kayu yang berfungsi mengangkut air dan mineral dari akar ke daun adalah...", options: ["Xilem", "Floem", "Kambium", "Epidermis"], answer: 0 },
+      { q: "Pembuluh tapis yang berfungsi mengedarkan hasil fotosintesis ke seluruh bagian tumbuhan adalah...", options: ["Xilem", "Floem", "Korteks", "Kambium"], answer: 1 },
+      { q: "Organel kecil di dalam sel tumbuhan yang berisi klorofil dinamakan...", options: ["Mitokondria", "Ribosom", "Kloroplas", "Vakuola"], answer: 2 },
+      { q: "Tahapan fotosintesis yang langsung membutuhkan bantuan sinar matahari disebut...", options: ["Reaksi Terang", "Reaksi Gelap", "Respirasi", "Penguapan"], answer: 0 },
+      { q: "Mengapa tumbuhan hijau disebut sebagai 'Produsen' dalam ekosistem?", options: ["Karena memakan makhluk hidup lain", "Karena dapat menghasilkan makanan sendiri", "Karena menguraikan sampah", "Karena merusak lingkungan"], answer: 1 },
+      { q: "Apa yang akan terjadi pada proses fotosintesis jika tumbuhan kekurangan air?", options: ["Fotosintesis menjadi makin cepat", "Fotosintesis akan terhambat / melambat", "Daun akan bertambah banyak", "Tumbuhan langsung berbunga"], answer: 1 },
+      { q: "Spektrum warna cahaya matahari yang paling efektif diserap klorofil adalah...", options: ["Hijau dan Kuning", "Merah dan Biru", "Hitam dan Putih", "Cokelat dan Abu-abu"], answer: 1 },
+      { q: "Proses penguapan air dari jaringan tumbuhan melalui stomata disebut...", options: ["Fotosintesis", "Transpirasi", "Adaptasi", "Oksidasi"], answer: 1 },
+      { q: "Lapisan lilin pada permukaan luar daun yang mencegah penguapan air berlebihan disebut...", options: ["Kutikula", "Klorofil", "Kloroplas", "Stomata"], answer: 0 },
+      { q: "Manakah pernyataan yang BENAR tentang fotosintesis?", options: ["Menghasilkan Karbon Dioksida", "Menyerap Oksigen", "Menyerap Karbon Dioksida dan menghasilkan Oksigen", "Tidak membutuhkan air"], answer: 2 },
+      { q: "Bahan dasar utama yang dibutuhkan tumbuhan untuk fotosintesis adalah...", options: ["Air dan Karbon Dioksida", "Oksigen dan Tanah", "Pupuk dan Garam", "Gula dan Protein"], answer: 0 },
+      { q: "Tahapan fotosintesis yang tidak membutuhkan cahaya matahari secara langsung dinamakan...", options: ["Reaksi Terang", "Reaksi Gelap / Siklus Calvin", "Oksidasi", "Evaporasi"], answer: 1 },
+      { q: "Bagian kloroplas tempat berlangsungnya Reaksi Terang adalah...", options: ["Stroma", "Tilakoid / Grana", "Inti Sel", "Dinding Sel"], answer: 1 },
+      { q: "Bagian kloroplas tempat berlangsungnya Reaksi Gelap adalah...", options: ["Stroma", "Tilakoid", "Klorofil", "Membran Luar"], answer: 0 },
+      { q: "Manusia dan hewan tidak dapat melakukan fotosintesis karena tidak memiliki...", options: ["Akar dan Batang", "Kloroplas / Klorofil", "Darah", "Paru-paru"], answer: 1 },
+      { q: "Sisa olahan glukosa hasil fotosintesis biasanya disimpan tumbuhan dalam bentuk...", options: ["Pati / Amilum", "Lemak jenuh", "Air murni", "Gas Oksigen"], answer: 0 },
+      { q: "Faktor utama dari luar yang memengaruhi laju fotosintesis adalah...", options: ["Cahaya, Air, dan Karbon Dioksida", "Ukuran Pot dan Jenis Tanah", "Banyaknya Rumput", "Kedalaman Akar"], answer: 0 },
+      { q: "Tumbuhan yang menyimpan cadangan makanan hasil fotosintesis di dalam akar contohnya adalah...", options: ["Singkong dan Wortel", "Pisang dan Apel", "Padi dan Jagung", "Mangga dan Durian"], answer: 0 },
+      { q: "Pigmen pembantu selain klorofil yang memberikan warna kuning/oranye pada daun dinamakan...", options: ["Karotenoid", "Hemoglobin", "Melanin", "Kloroplas"], answer: 0 },
+      { q: "Apa dampak penting fotosintesis bagi kehidupan makhluk hidup lain di bumi?", options: ["Menyediakan Oksigen dan Makanan", "Menyebabkan Hujan Asam", "Mengurangi Kadar Air Bumi", "Menghasilkan Gas Beracun"], answer: 0 }
+    ];
+
+    let currentQuestion = 0;
+    let userAnswers = new Array(questions.length).fill(null);
+    let playerName = "";
+
+    function startGame() {
+      const nameInput = document.getElementById("student-name").value.trim();
+      if (!nameInput) {
+        alert("Harap masukkan namamu terlebih dahulu ya!");
+        return;
+      }
+      playerName = nameInput;
+
+      if (isMusicPlaying) {
+        bgMusic.play().catch(() => console.log("Autoplay ditahan browser"));
+      }
+
+      document.getElementById("start-screen").classList.add("hidden");
+      document.getElementById("quiz-screen").classList.remove("hidden");
+      showQuestion("left");
+    }
+
+    function toggleMusic() {
+      const btn = document.getElementById("music-toggle");
+      if (isMusicPlaying) {
+        bgMusic.pause();
+        btn.innerText = "🔇 Musik: Mati";
+        btn.style.background = "#757575";
+        isMusicPlaying = false;
+      } else {
+        bgMusic.play();
+        btn.innerText = "🔊 Musik: Menyala";
+        btn.style.background = "#2e7d32";
+        isMusicPlaying = true;
+      }
+    }
+
+    function showQuestion(direction) {
+      const quizCard = document.getElementById("quiz-screen");
+      quizCard.classList.remove("slide-left", "slide-right");
+      void quizCard.offsetWidth; // Trigger reflow
+      quizCard.classList.add(direction === "left" ? "slide-left" : "slide-right");
+
+      const q = questions[currentQuestion];
+      document.getElementById("progress-text").innerText = `Pertanyaan ${currentQuestion + 1} dari ${questions.length}`;
+      document.getElementById("question-text").innerText = q.q;
+
+      const container = document.getElementById("options-container");
+      container.innerHTML = "";
+
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        if (userAnswers[currentQuestion] === idx) {
+          btn.classList.add("selected");
+        }
+        btn.innerText = opt;
+        btn.onclick = () => selectOption(idx);
+        container.appendChild(btn);
+      });
+
+      document.getElementById("prev-btn").disabled = currentQuestion === 0;
+      document.getElementById("next-btn").innerText = currentQuestion === questions.length - 1 ? "Selesai 🏁" : "Kanan (Lanjut) ➡️";
+    }
+
+    function selectOption(selectedIndex) {
+      userAnswers[currentQuestion] = selectedIndex;
+      showQuestion("none");
+      
+      // Otomatis geser ke kanan setelah memilih
+      setTimeout(() => {
+        nextQuestion();
+      }, 200);
+    }
+
+    function nextQuestion() {
+      if (currentQuestion < questions.length - 1) {
+        currentQuestion++;
+        showQuestion("left");
+      } else {
+        calculateAndShowResult();
+      }
+    }
+
+    function prevQuestion() {
+      if (currentQuestion > 0) {
+        currentQuestion--;
+        showQuestion("right");
+      }
+    }
+
+    function calculateAndShowResult() {
+      let correctCount = 0;
+      userAnswers.forEach((ans, idx) => {
+        if (ans === questions[idx].answer) {
+          correctCount++;
+        }
+      });
+
+      const finalScore = Math.round((correctCount / questions.length) * 100);
+      document.getElementById("quiz-screen").classList.add("hidden");
+      document.getElementById("result-screen").classList.remove("hidden");
+      document.getElementById("final-score").innerText = finalScore;
+    }
+
+    function sendToWA() {
+      const score = document.getElementById("final-score").innerText;
+      const text = `Halo Guru, saya telah menyelesaikan Game Fotosintesis! 🍃%0A%0A*Nama:* ${encodeURIComponent(playerName)}%0A*Nilai:* ${score} / 100`;
+      const waUrl = `https://wa.me/${NOMOR_WA_GURU}?text=${text}`;
+      window.open(waUrl, '_blank');
+    }
+
+    // Fitur Swiping Sentuh (HP)
+    let touchStartX = 0;
+    let touchEndX = 0;
+
+    document.getElementById("quiz-screen").addEventListener("touchstart", e => {
+      touchStartX = e.changedTouches[0].screenX;
+    });
+
+    document.getElementById("quiz-screen").addEventListener("touchend", e => {
+      touchEndX = e.changedTouches[0].screenX;
+      handleSwipe();
+    });
+
+    function handleSwipe() {
+      if (touchEndX < touchStartX - 50) {
+        nextQuestion(); // Usap Ke Kiri = Lanjut
+      }
+      if (touchEndX > touchStartX + 50) {
+        prevQuestion(); // Usap Ke Kanan = Kembali
+      }
+    }
+  </script>
+</body>
+</html>
+
